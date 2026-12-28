@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Smart Fitting Room in 3D</title>
+<meta name="claude:search" content="An interactive 3D model of a partner-assisted fitting room for clothing stores. Rotate and zoom the layout, try the two-stage curtains, and play a guided tour of the customer journey.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{--bg:#f4efe7;--fg:#2b2825;--a:#a9784f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#211e1b;--fg:#f4efe7;color-scheme:dark}}:root[data-theme=dark]{--bg:#211e1b;--fg:#f4efe7;color-scheme:dark}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;display:flex;flex-direction:column}
+header,nav{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}h1{font-size:16px;margin:0 8px 0 0}
+button{font:inherit;padding:7px 11px;border:1px solid var(--a);border-radius:6px;background:none;color:inherit;cursor:pointer}button.on{background:var(--a);color:#fff}
+#v{flex:1;min-height:240px;touch-action:none;cursor:grab}canvas{display:block}#c{padding:4px 12px;min-height:2.6em;font-size:15px}</style></head><body>
+<header><h1>Smart Partner-Assisted Fitting Room</h1><button id="tour">▶ Play tour</button></header>
+<nav id="views"></nav><div id="v"></div><div id="c" aria-live="polite">Drag to rotate, scroll or pinch to zoom.</div><nav id="cur">Curtains, room 01:</nav>
+<footer style="padding:4px 12px;font-size:12px;text-align:right">© 2026 Design by Sihan Gunathilake</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,el=document.getElementById('v'),R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;el.appendChild(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(45,1,.1,100);
+S.add(new T.HemisphereLight(0xfff4e6,0x6b5b4a,.75));const sun=new T.DirectionalLight(0xffe2bd,.6);sun.position.set(6,10,8);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.mapSize.set(1024,1024);S.add(sun);
+const M=(c,o=1)=>new T.MeshStandardMaterial({color:c,roughness:.8,transparent:o<1,opacity:o,depthWrite:o==1,side:T.DoubleSide});
+const wall=M(0xd9cbb8),bronze=M(0xa9784f),band=M(0xc79a72),glass=M(0x9cc3cc,.22),sage=M(0x7d8b7a),oak=M(0x9a7650),skin=M(0xc99f7c),mirror=new T.MeshStandardMaterial({color:0xdfeaee,metalness:.6,roughness:.15});
+// boxes are given in plan metres: x 0..7.3, z 0..7, y up
+function box(w,h,d,m,x,y,z,p=S){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=!m.transparent;o.receiveShadow=true;p.add(o);return o}
+function label(t,x,y,z,w=.7){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#2b2825';g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 68px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,68);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(w,w/4,1);s.position.set(x,y,z);S.add(s)}
+function person(m,x,z){const g=new T.Group(),c=new T.Mesh(new T.CylinderGeometry(.13,.24,1.3,20),m),h=new T.Mesh(new T.SphereGeometry(.14,20,16),skin);c.position.y=.65;h.position.y=1.48;c.castShadow=h.castShadow=true;g.add(c,h);g.position.set(x,0,z);S.add(g);return g}
+box(7.3,.1,7,M(0xe6ddcd),3.65,-.05,3.5);box(1.5,.01,7,M(0xcbb797),3.65,.005,3.5);
+let main,top1,flap;
+for(let side=0;side<2;side++){const s=side?-1:1,X=v=>side?7.3-v:v;
+for(let k=0;k<=4;k++){const z=k*1.4;box(1.5,2.2,.06,wall,X(2.15),1.1,z);box(1.4,2.2,.06,sage,X(.7),1.1,z)}
+for(let k=0;k<4;k++){const z=4.9-1.4*k,n='0'+(k+1+4*side);
+box(.04,2.2,1.34,glass,X(1.4),1.1,z);box(.06,.05,1.4,oak,X(1.4),2.22,z);
+const a=box(.05,1.5,1.34,bronze,X(1.5),.75,z),b=new T.Group();S.add(b);
+box(.05,.7,.52,band,X(1.5),1.85,z-.41,b);box(.05,.7,.52,band,X(1.5),1.85,z+.41,b);box(.05,.4,.3,band,X(1.5),2,z,b);
+const f=box(.05,.3,.3,band,X(1.5),1.65,z,b);
+if(!side&&!k){main=a;top1=b;flap=f}
+box(.05,2,1.2,M(0x8f9b8c),X(2.9),1,z);box(.8,1.5,.02,mirror,X(2.2),1.15,z-.66);box(.9,.1,.3,oak,X(2.2),.45,z+.5);
+box(.3,.06,.4,oak,X(.22),.45,z+.3);label(n,X(1.3),2.42,z);}
+}
+box(1,1,.45,oak,4.9,.5,6.5);person(M(0x2b2825),4.9,6.05);label('ASSISTANT',4.9,1.95,6.3,1);
+label('CUSTOMERS',3.65,.3,7.2,1.1);label('PARTNERS',.7,.3,7.2,.9);label('PARTNERS',6.6,.3,7.2,.9);
+const cust=person(M(0x8c3f4d),2.2,4.9),part=person(M(0x3f5873),.6,4.9);
+let state=0,path=null;
+const cur=document.getElementById('cur'),names=['Closed','Identify partner','Show outfit'];
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{stop();set(i)};cur.appendChild(b)});
+function set(i){state=i;[...cur.children].forEach((b,j)=>b.classList.toggle('on',i==j))}
+const tg=new T.Vector3(),want={t:new T.Vector3(),a:0,p:0,r:0},now={a:.5,p:.9,r:13};
+const views={'Overview':[3.65,.6,3.5,.45,.85,13],'Floor plan':[3.65,0,3.5,0,.01,12],'Partner view':[1.5,1.1,4.9,-1.571,1.5,3.6],'Inside a room':[1.5,1.2,4.9,1.571,1.45,1.32],'Assistant':[4,.9,5.6,.25,1.15,6]};
+function go(n){const v=views[n];want.t.set(v[0],v[1],v[2]);want.a=v[3];want.p=v[4];want.r=v[5]*(C.aspect<1&&v[5]>5?1.4:1);C.fov=n=='Inside a room'?80:45;C.updateProjectionMatrix();[...nav.children].forEach(b=>b.classList.toggle('on',b.textContent==n))}
+const nav=document.getElementById('views');
+for(const n in views){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{stop();go(n)};nav.appendChild(b)}
+const cap=document.getElementById('c'),tb=document.getElementById('tour');
+// caption, view, curtain state, customer [x,z], partner [x,z]
+const steps=[['Customer enters the fitting area.','Overview',0,[3.65,6.4],[5,6.9]],['The assistant allocates room 01 and tells the partner the number.','Assistant',0,[3.65,6],[4.4,6.6]],['The customer enters room 01.','Overview',0,[2.2,4.9],[.6,6.6]],['The partner waits at bay 01.','Partner view',0,[2.2,4.9],[.5,5.4]],['Once dressed, the customer opens only the small window.','Partner view',1,[1.75,4.9],[.5,5.4]],['Partner confirmed: the customer draws back the curtains.','Partner view',2,[2,4.9],[.5,5.4]],['The partner sees the outfit and gives feedback.','Overview',2,[2,4.9],[.5,5.4]],['The customer closes the curtains whenever they like.','Inside a room',0,[2,4.9],[.5,5.4]],['The customer decides with more confidence.','Overview',0,[3.65,6],[.6,6]]];
+let timer,i=0;
+function step(){const s=steps[i];cap.textContent=(i+1)+' / 9 · '+s[0];go(s[1]);set(s[2]);path=s;if(++i<9)timer=setTimeout(step,4200);else{timer=null;i=0;tb.textContent='▶ Play tour'}}
+function stop(){clearTimeout(timer);timer=null;i=0;tb.textContent='▶ Play tour'}
+tb.onclick=()=>{if(timer){stop();return}stop();tb.textContent='■ Stop tour';step()};
+const pts=new Map();let pinch=0;const D=R.domElement;
+D.onpointerdown=e=>{stop();pts.set(e.pointerId,[e.clientX,e.clientY]);D.setPointerCapture(e.pointerId)};
+D.onpointerup=D.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
+const zoom=f=>want.r=Math.max(1,Math.min(24,want.r*f));
+D.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];pts.set(e.pointerId,n);
+if(pts.size==1){want.a-=(n[0]-o[0])*.007;want.p=Math.max(.01,Math.min(1.54,want.p-(n[1]-o[1])*.007))}else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d}};
+D.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.08:.92)},{passive:false});
+new ResizeObserver(()=>{R.setSize(el.clientWidth,el.clientHeight,false);D.style.width=D.style.height='100%';C.aspect=el.clientWidth/el.clientHeight;C.updateProjectionMatrix()}).observe(el);
+C.aspect=el.clientWidth/el.clientHeight;go('Overview');set(0);tg.copy(want.t);
+(function loop(){requestAnimationFrame(loop);const k=.07;tg.lerp(want.t,k);for(const q of['a','p','r'])now[q]+=(want[q]-now[q])*k;
+C.position.set(tg.x+now.r*Math.sin(now.p)*Math.sin(now.a),tg.y+now.r*Math.cos(now.p),tg.z+now.r*Math.sin(now.p)*Math.cos(now.a));C.lookAt(tg);
+const o=state==2;main.scale.z+=((o?.08:1)-main.scale.z)*k;main.position.z+=((o?4.9-.61:4.9)-main.position.z)*k;
+top1.visible=!o;flap.position.z+=((state==1?5.2:4.9)-flap.position.z)*k*(o?0:1);
+if(path){for(const[p,v]of[[cust,path[3]],[part,path[4]]]){p.position.x+=(v[0]-p.position.x)*k;p.position.z+=(v[1]-p.position.z)*k}}
+R.render(S,C)})();
+</script></body></html>
